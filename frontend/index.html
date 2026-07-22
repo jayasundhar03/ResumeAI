@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResumeAI — AI-Powered ATS Resume Analyzer</title>
+  <meta name="description" content="Upload your resume and a job description to get an ATS compatibility score, skill gap analysis, AI feedback, and an optimized resume rewrite powered by Google Gemini." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Ambient background orbs -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <!-- ===== HEADER ===== -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">⚡</span>
+        <span class="logo-text">Resume<span class="logo-accent">AI</span></span>
+      </div>
+      <nav class="tab-nav" role="tablist" aria-label="Main navigation">
+        <button class="tab-btn active" id="tab-analyze-btn" role="tab" aria-selected="true" aria-controls="panel-analyze" onclick="switchTab('analyze')">
+          <span class="tab-icon">🔍</span> Analyze
+        </button>
+        <button class="tab-btn" id="tab-history-btn" role="tab" aria-selected="false" aria-controls="panel-history" onclick="switchTab('history')">
+          <span class="tab-icon">🕘</span> History
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main">
+
+    <!-- ── ANALYZE PANEL ── -->
+    <section id="panel-analyze" class="panel active" role="tabpanel" aria-labelledby="tab-analyze-btn">
+
+      <!-- Hero -->
+      <div class="hero">
+        <h1 class="hero-title">AI-Powered ATS Resume Analyzer</h1>
+        <p class="hero-subtitle">Upload your resume and a job description to get an ATS score, skill gap analysis, AI-generated feedback, and an optimized rewrite.</p>
+      </div>
+
+      <!-- Upload cards -->
+      <div class="upload-grid">
+        <div class="upload-card" id="drop-resume" ondragover="onDragOver(event,'drop-resume')" ondragleave="onDragLeave('drop-resume')" ondrop="onDrop(event,'resume-input','drop-resume')">
+          <div class="upload-icon">📄</div>
+          <p class="upload-label">Resume</p>
+          <p class="upload-hint">PDF or TXT</p>
+          <label class="upload-btn" for="resume-input">Choose File</label>
+          <input type="file" id="resume-input" accept=".pdf,.txt" hidden onchange="onFileSelect(this,'resume-name','drop-resume')" />
+          <p class="file-name" id="resume-name"></p>
+        </div>
+
+        <div class="upload-card" id="drop-jd" ondragover="onDragOver(event,'drop-jd')" ondragleave="onDragLeave('drop-jd')" ondrop="onDrop(event,'jd-input','drop-jd')">
+          <div class="upload-icon">📋</div>
+          <p class="upload-label">Job Description</p>
+          <p class="upload-hint">PDF or TXT</p>
+          <label class="upload-btn" for="jd-input">Choose File</label>
+          <input type="file" id="jd-input" accept=".pdf,.txt" hidden onchange="onFileSelect(this,'jd-name','drop-jd')" />
+          <p class="file-name" id="jd-name"></p>
+        </div>
+      </div>
+
+      <!-- Analyze button -->
+      <div class="action-row">
+        <button class="btn-primary" id="analyze-btn" onclick="runAnalysis()" disabled>
+          <span class="btn-text">Analyze Resume</span>
+          <span class="btn-spinner hidden" id="btn-spinner"></span>
+        </button>
+      </div>
+
+      <!-- Error banner -->
+      <div class="error-banner hidden" id="error-banner" role="alert">
+        <span class="error-icon">⚠️</span>
+        <span id="error-msg"></span>
+      </div>
+
+      <!-- ── RESULTS SECTION ── -->
+      <section id="results-section" class="results hidden">
+
+        <!-- Score cards -->
+        <div class="score-grid">
+          <div class="score-card main-score">
+            <div class="score-ring-wrap">
+              <svg class="score-ring" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="ring-bg" cx="60" cy="60" r="50"/>
+                <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="314"/>
+              </svg>
+              <div class="score-inner">
+                <span class="score-num" id="ats-score-num">0</span>
+                <span class="score-label-inner">/100</span>
+              </div>
+            </div>
+            <p class="score-title">ATS Score</p>
+            <p class="score-badge" id="score-badge">—</p>
+          </div>
+
+          <div class="stat-cards">
+            <div class="stat-card green">
+              <p class="stat-num" id="matched-count">0</p>
+              <p class="stat-label">Matched Skills</p>
+            </div>
+            <div class="stat-card red">
+              <p class="stat-num" id="missing-count">0</p>
+              <p class="stat-label">Missing Skills</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Skills -->
+        <div class="skills-grid">
+          <div class="card skills-card">
+            <h2 class="card-title">✅ Matched Skills</h2>
+            <div class="skill-tags" id="matched-skills"></div>
+          </div>
+          <div class="card skills-card">
+            <h2 class="card-title">⚠️ Missing Skills</h2>
+            <div class="skill-tags missing" id="missing-skills"></div>
+          </div>
+        </div>
+
+        <!-- AI Feedback -->
+        <div class="card">
+          <h2 class="card-title">🤖 AI Feedback</h2>
+          <div class="prose" id="ai-feedback"></div>
+        </div>
+
+        <!-- Rewritten Resume -->
+        <div class="card">
+          <h2 class="card-title">✍️ ATS-Optimized Resume Rewrite</h2>
+          <textarea class="rewrite-area" id="rewritten-resume" readonly></textarea>
+        </div>
+
+        <!-- Download -->
+        <div class="action-row">
+          <button class="btn-secondary" id="download-btn" onclick="downloadReport()">
+            ⬇️ Download Full PDF Report
+          </button>
+        </div>
+
+      </section>
+    </section>
+
+    <!-- ── HISTORY PANEL ── -->
+    <section id="panel-history" class="panel" role="tabpanel" aria-labelledby="tab-history-btn">
+      <div class="hero">
+        <h1 class="hero-title">Analysis History</h1>
+        <p class="hero-subtitle">Your past resume analyses are listed below.</p>
+      </div>
+      <div id="history-list" class="history-list">
+        <div class="loading-indicator" id="history-loading">
+          <div class="spinner-lg"></div>
+          <p>Loading history…</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="footer">
+    <p>Built with ⚡ ResumeAI · Powered by Google Gemini</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

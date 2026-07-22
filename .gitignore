@@ -1,6 +1,11 @@
 venv/
 __pycache__/
 *.pyc
+*.pyo
 .env
 *.db
 .streamlit/
+reports/
+.vercel/
+node_modules/
+.DS_Store
